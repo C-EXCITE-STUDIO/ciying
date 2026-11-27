@@ -1,0 +1,1 @@
+globalThis.CiyingLexiconData = { entries: {}, forms: {} };

@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>詞映 · Midjourney 提示詞對照</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="prompt-review.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="lexicon-data.js"></script>
+  <script defer src="lexicon.js"></script>
+  <script defer src="study.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>詞映</span></div>
+      <nav class="view-nav" id="desktop-nav" aria-label="詞映工作區" hidden>
+        <button type="button" class="quiet" id="nav-library">案例庫</button>
+        <button type="button" class="quiet" id="nav-study">今日學習</button>
+        <button type="button" class="quiet" id="nav-editor">圖文對照</button>
+      </nav>
+      <button type="button" class="quiet" id="open-settings"><span class="status-dot" id="model-dot" aria-hidden="true"></span>分析設定</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="library-view" aria-labelledby="library-heading" hidden>
+      <header class="page-heading library-heading">
+        <div>
+          <h1 id="library-heading">案例庫</h1>
+          <p id="library-summary" role="status">正在讀取案例…</p>
+          <p id="library-review-hint" role="status" hidden></p>
+        </div>
+        <div class="heading-actions">
+          <button type="button" class="quiet outlined" id="library-import">匯入圖文</button>
+          <button type="button" class="quiet outlined" id="batch-review" hidden>批量審核</button>
+          <button type="button" class="quiet outlined" id="manual-review" hidden>人工審核</button>
+          <button type="button" class="primary" id="start-study" disabled>開始今日學習</button>
+        </div>
+      </header>
+      <div class="library-bar">
+        <div id="library-filters" class="library-filters" aria-label="篩選案例">
+          <button type="button" class="quiet" data-filter="active" aria-pressed="true">全部</button>
+          <button type="button" class="quiet" data-filter="ready" aria-pressed="false">可學習</button>
+        </div>
+        <div class="library-tools">
+          <input type="search" id="library-search" aria-label="搜尋案例" placeholder="搜尋標題、日期或作品 ID">
+          <button type="button" class="quiet" id="refresh-library">重新整理</button>
+        </div>
+      </div>
+      <ul class="case-grid" id="case-grid" aria-label="案例縮圖"></ul>
+      <p class="library-empty" id="library-empty" hidden></p>
+      <nav class="library-pages" id="library-pages" aria-label="案例庫分頁" hidden>
+        <button type="button" class="quiet outlined" id="previous-page">上一頁</button>
+        <span id="library-page-number" role="status"></span>
+        <button type="button" class="quiet outlined" id="next-page">下一頁</button>
+        <form id="library-page-jump" class="library-page-jump">
+          <label for="library-page-input">頁碼</label>
+          <input id="library-page-input" type="number" inputmode="numeric" min="1" step="1" required>
+          <button type="submit" class="quiet outlined">跳轉</button>
+        </form>
+      </nav>
+    </section>
+
+    <section id="study-view" aria-labelledby="study-heading" hidden>
+      <header class="page-heading study-heading">
+        <div>
+          <h1 id="study-heading">今日學習</h1>
+          <p id="study-count" role="status"></p>
+        </div>
+        <progress id="study-progress" value="0" max="10" aria-label="今日學習進度"></progress>
+      </header>
+      <p class="library-empty" id="study-empty" role="status" hidden></p>
+      <article class="card study-card" id="study-card" hidden>
+        <figure class="study-figure blur-frame" id="study-picture-frame">
+          <img id="study-picture" alt="">
+        </figure>
+        <div class="study-body">
+          <div class="study-card-title">
+            <h2 id="study-title"></h2>
+            <div class="study-card-actions">
+              <button type="button" class="quiet read-button" id="study-read-prompt"><span class="read-icon" aria-hidden="true"></span><span id="study-read-label">朗讀卡片</span></button>
+              <button type="button" class="quiet" id="study-open-editor">查看圖文對照</button>
+            </div>
+          </div>
+          <p class="study-instruction" id="study-instruction">看圖回想下方詞組的意思。</p>
+          <ul class="vocab-list" id="study-words"></ul>
+          <p class="speech-error form-error" id="study-audio-error" role="alert" hidden></p>
+          <button type="button" class="primary" id="study-flip">顯示解答 <kbd>Space</kbd></button>
+          <div id="study-answer" hidden>
+            <h3>提示詞上下文</h3>
+            <p class="study-prompt" id="study-prompt" lang="en"></p>
+            <div class="study-grades" id="study-grades" aria-label="評估這張圖的掌握程度">
+              <button type="button" class="grade" data-grade="again"><span>重來</span><small></small></button>
+              <button type="button" class="grade" data-grade="hard"><span>困難</span><small></small></button>
+              <button type="button" class="grade" data-grade="good"><span>記得</span><small></small></button>
+              <button type="button" class="grade" data-grade="easy"><span>簡單</span><small></small></button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <div id="editor-view">
+    <header class="page-heading">
+      <div>
+        <h1>提示詞對照</h1>
+        <p>把 Midjourney 英文提示詞對應到圖中的元素。</p>
+      </div>
+      <div class="heading-actions">
+        <button type="button" class="quiet outlined" id="return-study" hidden>← 返回今日學習</button>
+        <button type="button" class="primary" id="open-import"><span class="plus" aria-hidden="true">+</span> 匯入圖片與提示詞</button>
+      </div>
+    </header>
+
+    <section class="card picture-card" aria-labelledby="picture-heading">
+      <div class="card-header">
+        <div class="card-title">
+          <h2 id="picture-heading">圖片</h2>
+          <span class="source" id="project-source">示範案例</span>
+        </div>
+        <label class="switch-label"><input type="checkbox" id="show-boxes" checked><span class="switch" aria-hidden="true"></span>顯示方框</label>
+      </div>
+      <div class="picture-well blur-frame" id="picture-well">
+        <div class="stage" id="stage">
+          <img id="picture" alt="混凝土展廳、天窗、橙衣人物與右側水池" src="demo.webp" draggable="false">
+          <div id="boxes" class="boxes"></div>
+          <div id="draw-layer" class="draw-layer" hidden>
+            <div id="draw-preview" class="draw-preview" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="picture-footer">
+        <span id="picture-note">點選方框或下方的上色詞組，即可查看對應位置。</span>
+        <button type="button" id="cancel-draw" class="quiet" hidden>取消框選</button>
+        <span id="region-count" class="count">3 組標註</span>
+      </div>
+    </section>
+
+    <section class="card prompt-card" aria-labelledby="prompt-heading">
+      <div class="card-header">
+        <div class="prompt-title">
+          <h2 id="prompt-heading">英文提示詞</h2>
+          <span class="prompt-version" id="prompt-version"></span>
+          <p class="lex-legend">懸停查詞 · <span class="lex-ielts">雅思詞</span></p>
+        </div>
+        <div class="prompt-actions">
+          <button type="button" class="quiet read-button" id="read-prompt"><span class="read-icon" aria-hidden="true"></span><span id="read-label">朗讀全文</span></button>
+          <button type="button" class="quiet copy" id="copy-prompt"><span class="copy-icon" aria-hidden="true"></span>複製原文</button>
+        </div>
+      </div>
+      <p class="speech-error form-error" id="speech-error" role="alert" hidden></p>
+      <p class="prompt" id="prompt" lang="en"></p>
+      <p class="grammar-note" id="project-grammar" hidden></p>
+      <section class="prompt-review" aria-labelledby="prompt-structure-heading">
+        <h3 id="prompt-structure-heading">提示詞結構</h3>
+        <p id="structure-empty" class="review-note" hidden>本機規則尚未辨識可分類的正文詞組。</p>
+        <dl class="structure-list" id="structure-list"></dl>
+        <details class="review-details" open>
+          <summary>寫作初評 <span>本機規則 · 5 分制</span></summary>
+          <div class="review-scores" id="prompt-scores"></div>
+          <p class="review-note">分數取自已辨識的文字線索。留白表示待判或可依創作目的省略。</p>
+          <details class="review-rubric">
+            <summary>評分依據</summary>
+            <dl>
+              <dt>主體清晰</dt><dd>辨識到明確主體，帶辨識特徵或動作且出現在開頭時，分數較高。</dd>
+              <dt>畫面細節</dt><dd>看場景、道具或材質是否有具體修飾。</dd>
+              <dt>光線設計</dt><dd>看是否辨識到光源與光的質感。</dd>
+              <dt>構圖控制</dt><dd>看是否有景別與畫面內的位置線索。</dd>
+              <dt>風格與氣氛</dt><dd>看是否交代具體媒材與想要的氛圍。</dd>
+              <dt>表達精簡</dt><dd>檢查詞表中重複或密集出現的泛用修飾詞。</dd>
+            </dl>
+          </details>
+        </details>
+        <details class="review-details" id="prompt-technical">
+          <summary>生成設定 <span id="parameter-summary"></span></summary>
+          <ul class="review-parameters" id="parameter-list"></ul>
+          <ul class="review-checks" id="parameter-checks"></ul>
+          <p class="review-note" id="parameter-note"></p>
+        </details>
+      </section>
+      <section class="whole-image" id="whole-image" aria-labelledby="whole-heading" hidden>
+        <h3 id="whole-heading">整體畫面</h3>
+        <ul id="whole-list"></ul>
+      </section>
+      <div class="prompt-footer">
+        <button type="button" id="add-annotation" class="quiet"><span class="plus small" aria-hidden="true">+</span> 新增標註</button>
+        <div id="selection-tools" class="selection-tools" hidden>
+          <button type="button" class="quiet" id="rebox">重畫方框</button>
+          <button type="button" class="quiet remove" id="remove">刪除標註</button>
+        </div>
+        <label class="switch-label read-toggle"><input type="checkbox" id="read-regions" checked><span class="switch" aria-hidden="true"></span>點選朗讀詞組</label>
+        <button type="button" class="quiet export" id="export-project">儲存對照檔</button>
+      </div>
+    </section>
+    <p class="message" id="status" role="status"></p>
+    </div>
+  </main>
+
+  <aside class="lex-popup" id="lex-popup" role="dialog" aria-labelledby="lex-title" hidden>
+    <div class="lex-head">
+      <strong id="lex-title" lang="en"></strong>
+      <span class="lex-badge" id="lex-badge" hidden>雅思詞</span>
+      <button type="button" class="quiet lex-speak" id="lex-speak">朗讀</button>
+    </div>
+    <p class="lex-meta" id="lex-meta"></p>
+    <p class="lex-meaning" id="lex-meaning"></p>
+    <ul class="lex-senses" id="lex-senses" lang="en"></ul>
+    <p class="lex-missing" id="lex-missing" hidden>這個詞暫無本機釋義。</p>
+  </aside>
+
+  <dialog id="import-dialog" aria-labelledby="import-heading">
+    <form id="import-form">
+      <div class="dialog-header">
+        <h2 id="import-heading">匯入圖片與提示詞</h2>
+        <button type="button" class="icon-close quiet" data-close aria-label="關閉">×</button>
+      </div>
+      <label class="field-label" for="image-file">圖片</label>
+      <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" required>
+      <label class="field-label" for="raw-prompt">英文提示詞</label>
+      <textarea id="raw-prompt" rows="6" maxlength="16000" required placeholder="貼上 Midjourney 英文提示詞與原始參數"></textarea>
+      <p class="form-note" id="import-model"></p>
+      <p class="form-error" id="import-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" id="open-project" class="quiet">開啟對照檔</button>
+        <input type="file" id="project-file" accept=".json,application/json" hidden>
+        <div class="submit-group">
+          <button type="submit" class="quiet outlined" value="manual">匯入並手動標註</button>
+          <button type="submit" class="primary" id="analyze" value="auto">自動分析</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="annotation-dialog" aria-labelledby="annotation-heading">
+    <form id="annotation-form">
+      <div class="dialog-header">
+        <h2 id="annotation-heading">新增標註</h2>
+        <button type="button" class="icon-close quiet" data-close aria-label="關閉">×</button>
+      </div>
+      <label class="field-label" for="annotation-phrase">原文中的詞組</label>
+      <input type="text" id="annotation-phrase" required maxlength="180" placeholder="例如 a wide rectangular skylight">
+      <label class="field-label" for="annotation-label">框上短標籤（選填）</label>
+      <input type="text" id="annotation-label" maxlength="28" placeholder="例如 矩形天窗">
+      <p class="form-error" id="annotation-error" role="alert" hidden></p>
+      <div class="dialog-actions align-end"><button type="submit" class="primary">前往框選</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="manual-review-dialog" aria-labelledby="manual-review-heading">
+    <form id="manual-review-form">
+      <div class="dialog-header">
+        <h2 id="manual-review-heading">人工審核</h2>
+        <button type="button" class="icon-close quiet" data-close aria-label="關閉">×</button>
+      </div>
+      <p class="form-note" id="manual-review-position" role="status"></p>
+      <div id="manual-review-card" hidden>
+        <div class="review-picture">
+          <div class="review-image-frame">
+            <img id="manual-review-image" alt="">
+            <div class="review-boxes" id="manual-review-boxes" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="review-prompt" id="manual-review-prompt" lang="en"></p>
+        <p class="form-note" id="manual-review-reason" hidden></p>
+        <label class="field-label" for="manual-review-words">原文詞組與繁中釋義</label>
+        <textarea id="manual-review-words" rows="4" maxlength="1600" spellcheck="false" placeholder="red umbrella | 紅色雨傘"></textarea>
+        <p class="form-note">通過須有 2 至 8 組。每行填「原文詞組 | 繁中釋義」，後面可加「| 出現次序」。</p>
+        <label class="field-label" for="manual-review-note">審核備註</label>
+        <input id="manual-review-note" type="text" maxlength="220" placeholder="排除時填寫原因">
+      </div>
+      <p class="form-error" id="manual-review-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="quiet" id="manual-review-next">跳過</button>
+        <div class="submit-group">
+          <button type="submit" class="quiet outlined" id="manual-review-reject" value="reject">排除案例</button>
+          <button type="submit" class="primary" id="manual-review-pass" value="pass">通過並加入學習</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-heading">
+    <div class="dialog-header">
+      <h2 id="settings-heading">分析設定</h2>
+      <button type="button" class="icon-close quiet" data-close aria-label="關閉">×</button>
+    </div>
+    <p id="settings-status"></p>
+    <p class="form-note">選擇「自動分析」時，圖片與提示詞會送到設定的視覺模型端點。</p>
+    <p class="form-note" id="web-model-guide"><a href="README.md" target="_blank" rel="noopener">查看本機啟動與模型設定說明</a></p>
+    <p class="form-note" id="desktop-model-guide" hidden>桌面版從啟動環境讀取 PROMPT_VISION_URL 和 PROMPT_VISION_MODEL。需要驗證的端點可另設 PROMPT_VISION_KEY，設定完成後重新啟動詞映。</p>
+    <p class="form-note" id="case-directory"></p>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,7 @@
+*.exe
+*.dll
+*.log
+*.prompt-map.json
+__pycache__/
+.env*
+.ciying-grounding-model/
